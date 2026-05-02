@@ -218,14 +218,23 @@ std::string XMLToolCallingConverter::FormatProperty(
 ) {
   if (nested_object_level_ <= 1) {
     std::string whitespace = GetWhitespacePattern();
+    // Trailing whitespace after `</parameter>` (and equivalent suffix per
+    // wrapper) so adjacent properties / the closing `</invoke>` may be
+    // separated by `\n` / spaces / tabs. Without this, the EBNF only
+    // accepts properties concatenated byte-by-byte, which mismatches
+    // every shipping XML-tool-calling chat template (MiniMax-M2, Qwen-3-
+    // coder, DeepSeek-v3.2, GLM-4.7) — the models naturally emit a
+    // newline between `</parameter>` and the next `<parameter>` /
+    // `</invoke>`.
     if (!xml_wrapper_.value_wrapper_prefix.empty()) {
       return "\"" + xml_wrapper_.key_wrapper_prefix + key + xml_wrapper_.key_wrapper_suffix +
              "\" " + whitespace + " \"" + xml_wrapper_.value_wrapper_prefix + "\" " + whitespace +
-             " " + value_rule + " " + whitespace + " \"" + xml_wrapper_.parameter_suffix + "\"";
+             " " + value_rule + " " + whitespace + " \"" + xml_wrapper_.parameter_suffix + "\" " +
+             whitespace;
     }
     return "\"" + xml_wrapper_.key_wrapper_prefix + key + xml_wrapper_.key_wrapper_suffix + "\" " +
            whitespace + " " + value_rule + " " + whitespace + " \"" +
-           xml_wrapper_.parameter_suffix + "\"";
+           xml_wrapper_.parameter_suffix + "\" " + whitespace;
   }
   return JSONSchemaConverter::FormatProperty(key, value_rule, rule_name, idx);
 }
@@ -238,15 +247,16 @@ std::string XMLToolCallingConverter::FormatOtherProperty(
 ) {
   if (nested_object_level_ <= 1) {
     std::string whitespace = GetWhitespacePattern();
+    // Trailing whitespace, see FormatProperty above.
     if (!xml_wrapper_.value_wrapper_prefix.empty()) {
       return "\"" + xml_wrapper_.key_wrapper_prefix + "\" " + key_pattern + " \"" +
              xml_wrapper_.key_wrapper_suffix + "\" " + whitespace + " \"" +
              xml_wrapper_.value_wrapper_prefix + "\" " + whitespace + " " + value_rule + " " +
-             whitespace + " \"" + xml_wrapper_.parameter_suffix + "\"";
+             whitespace + " \"" + xml_wrapper_.parameter_suffix + "\" " + whitespace;
     }
     return "\"" + xml_wrapper_.key_wrapper_prefix + "\" " + key_pattern + " \"" +
            xml_wrapper_.key_wrapper_suffix + "\" " + whitespace + " " + value_rule + " " +
-           whitespace + " \"" + xml_wrapper_.parameter_suffix + "\"";
+           whitespace + " \"" + xml_wrapper_.parameter_suffix + "\" " + whitespace;
   }
   return JSONSchemaConverter::FormatOtherProperty(
       key_pattern, value_rule, rule_name, rule_name_suffix
